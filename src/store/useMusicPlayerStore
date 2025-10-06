@@ -1,0 +1,136 @@
+﻿import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+const sampleSongs = [
+  {
+    id: 's1',
+    title: 'Ephemeral Echoes',
+    artist: 'Aetheria',
+    album: 'Whispers of the Void',
+    coverArt: 'https://picsum.photos/id/1043/200/200',
+    audioSrc: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
+  },
+  {
+    id: 's2',
+    title: 'Starlight Serenade',
+    artist: 'Luna Bloom',
+    album: 'Celestial Harmonies',
+    coverArt: 'https://picsum.photos/id/1044/200/200',
+    audioSrc: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'
+  },
+  {
+    id: 's3',
+    title: 'Crimson Tide',
+    artist: 'Rogue Waves',
+    album: 'Oceanic Rhythms',
+    coverArt: 'https://picsum.photos/id/1045/200/200',
+    audioSrc: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'
+  },
+  {
+    id: 's4',
+    title: 'Neon Dreams',
+    artist: 'Cybernetic Symphony',
+    album: 'Urban Pulse',
+    coverArt: 'https://picsum.photos/id/1046/200/200',
+    audioSrc: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'
+  },
+  {
+    id: 's5',
+    title: 'Whispering Woods',
+    artist: 'Forest Fables',
+    album: 'Nature\'s Embrace',
+    coverArt: 'https://picsum.photos/id/1047/200/200',
+    audioSrc: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3'
+  }
+];
+
+const samplePlaylists = [
+  {
+    id: 'p1',
+    name: 'My Chill Mix 🎧',
+    songIds: ['s1', 's2', 's3', 's4', 's5']
+  },
+  {
+    id: 'p2',
+    name: 'Workout Jams 💪',
+    songIds: ['s3', 's4', 's1']
+  },
+  {
+    id: 'p3',
+    name: 'Focus Flow 🧠',
+    songIds: ['s5', 's2']
+  }
+];
+
+export const useMusicPlayerStore = create(
+  persist(
+    (set, get) => ({
+      songs: sampleSongs,
+      playlists: samplePlaylists,
+      currentPlaylistId: 'p1',
+      currentSongIndex: 0,
+      isPlaying: false,
+      volume: 0.7,
+      progress: 0, // 0 to 1, simulated progress
+      duration: 180, // Simulated song duration in seconds
+
+      playPause: () => set((state) => ({ isPlaying: !state.isPlaying })),
+
+      nextSong: () => {
+        const { currentPlaylistId, currentSongIndex, playlists, songs } = get();
+        const activePlaylist = playlists.find(p => p.id === currentPlaylistId);
+        if (!activePlaylist) return;
+        const playlistSongs = activePlaylist.songIds.map(id => songs.find(s => s.id === id));
+        const nextIndex = (currentSongIndex + 1) % playlistSongs.length;
+        set({ currentSongIndex: nextIndex, progress: 0, isPlaying: true });
+      },
+
+      prevSong: () => {
+        const { currentPlaylistId, currentSongIndex, playlists, songs } = get();
+        const activePlaylist = playlists.find(p => p.id === currentPlaylistId);
+        if (!activePlaylist) return;
+        const playlistSongs = activePlaylist.songIds.map(id => songs.find(s => s.id === id));
+        const prevIndex = (currentSongIndex - 1 + playlistSongs.length) % playlistSongs.length;
+        set({ currentSongIndex: prevIndex, progress: 0, isPlaying: true });
+      },
+
+      setSong: (songId) => {
+        const { currentPlaylistId, playlists, songs } = get();
+        const activePlaylist = playlists.find(p => p.id === currentPlaylistId);
+        if (!activePlaylist) return;
+        const playlistSongIds = activePlaylist.songIds;
+        const newIndex = playlistSongIds.indexOf(songId);
+        if (newIndex !== -1) {
+          set({ currentSongIndex: newIndex, progress: 0, isPlaying: true });
+        }
+      },
+
+      setVolume: (newVolume) => set({ volume: Math.max(0, Math.min(1, newVolume)) }),
+
+      setProgress: (newProgress) => set({ progress: Math.max(0, Math.min(1, newProgress)) }),
+
+      setCurrentPlaylist: (playlistId) => {
+        const { playlists } = get();
+        const newPlaylist = playlists.find(p => p.id === playlistId);
+        if (newPlaylist) {
+          set({ currentPlaylistId: playlistId, currentSongIndex: 0, progress: 0, isPlaying: false });
+        }
+      },
+
+      // Helper to get current song details
+      getCurrentSong: () => {
+        const { currentPlaylistId, currentSongIndex, playlists, songs } = get();
+        const activePlaylist = playlists.find(p => p.id === currentPlaylistId);
+        if (!activePlaylist) return null;
+        const playlistSongIds = activePlaylist.songIds;
+        const currentSongId = playlistSongIds[currentSongIndex];
+        return songs.find(s => s.id === currentSongId);
+      }
+    }),
+    {
+      name: 'music-player-storage', // unique name
+      getStorage: () => localStorage, // (optional) by default, 'localStorage' is used
+    }
+  )
+);
+
